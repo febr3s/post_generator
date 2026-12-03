@@ -74,9 +74,7 @@ class Book:
         # Clean up whitespace
         excerpt_text = re.sub(r'\s+', ' ', excerpt_text).strip()
         
-        # Truncate to 350 characters from beginning (as per spec)
-        if len(excerpt_text) > 350:
-            excerpt_text = excerpt_text[:350]
+        
         
         return excerpt_text
 
