@@ -27,6 +27,11 @@ def generate_video(excerpt: str, zotero_key: str) -> str:
  # Split into 5-word sets and re-join one set per line, e.g.:
     #   ["Every", "great", "idea", "starts", "as"]
     #   ["Five",  "more",  "words", "right", "here"]
+    words = excerpt.split()
+    if len(words) > 25:
+        words = words[:25]
+        words[-1] = words[-1].rstrip(",") + "..."
+    excerpt = " ".join(words)
     word_sets = split_into_word_sets(excerpt, 5)
     excerpt = "\n".join(" ".join(word_set) for word_set in word_sets)
 
