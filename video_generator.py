@@ -1,7 +1,13 @@
 # video_generator.py
+import json
 import os
 import subprocess
 from config import OUTPUT_DIR
+
+def split_into_word_sets(excerpt: str, words_per_set: int = 5) -> list[list[str]]:
+    """Split an excerpt into consecutive sets of `words_per_set` words."""
+    words = excerpt.split()
+    return [words[i:i + words_per_set] for i in range(0, len(words), words_per_set)]
 
 def generate_video(excerpt: str, zotero_key: str) -> str:
     """
@@ -18,49 +24,21 @@ def generate_video(excerpt: str, zotero_key: str) -> str:
         subprocess.CalledProcessError if a command fails.
     """
     # Create book folder
+ # Split into 5-word sets and re-join one set per line, e.g.:
+    #   ["Every", "great", "idea", "starts", "as"]
+    #   ["Five",  "more",  "words", "right", "here"]
+    word_sets = split_into_word_sets(excerpt, 5)
+    excerpt = "\n".join(" ".join(word_set) for word_set in word_sets)
+
     book_folder = os.path.join(OUTPUT_DIR, zotero_key)
     os.makedirs(book_folder, exist_ok=True)
 
     # Escape double quotes inside excerpt to avoid breaking the shell command
-    excerpt_escaped = excerpt.replace('"', '\\"')
+    # excerpt_escaped = excerpt.replace('"', '\\"')
 
-    # 1. Generate images (exactly as in spec)
-    cmd_images = (
-        f'echo "{excerpt_escaped}" | fold -sw70 | while read line; do '
-        'n=$((n+1)); '
-        'convert -size 1080x1080 -background "#C6C8C4" -fill "#2a3425" '
-        '-font "AvantGarde-Book" -weight Black -pointsize 115 -gravity west '
-        '-size 980x1080 caption:"$(echo "$line")" '
-        '-gravity center -extent 1080x1080 "fragment_$n.png"; '
-        'echo "Generated fragment_$n.png"; done'
-    )
-    subprocess.run(cmd_images, shell=True, cwd=book_folder, check=True)
-
-    # 2. Generate video (exactly as in spec)
-
-    cmd_video = (
-        'ffmpeg -loop 1 -t 5 -i fragment_1.png '
-        '-loop 1 -t 5 -i fragment_2.png '
-        '-loop 1 -t 5 -i fragment_3.png '
-        '-loop 1 -t 5 -i fragment_4.png '
-        '-loop 1 -t 5 -i fragment_5.png '
-        '-i ../watermark.png '
-        '-filter_complex '
-        '"[0:v]scale=1080:1080,setsar=1,format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS[v0];'
-        '[1:v]scale=1080:1080,setsar=1,format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS[v1];'
-        '[2:v]scale=1080:1080,setsar=1,format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS[v2];'
-        '[3:v]scale=1080:1080,setsar=1,format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS[v3];'
-        '[4:v]scale=1080:1080,setsar=1,format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS[v4];'
-        '[v0][v1]xfade=transition=fade:duration=1:offset=4[tmp1];'
-        '[tmp1][v2]xfade=transition=fade:duration=1:offset=8[tmp2];'
-        '[tmp2][v3]xfade=transition=fade:duration=1:offset=12[tmp3];'
-        '[tmp3][v4]xfade=transition=fade:duration=1:offset=16[final];'
-        '[5:v]scale=250:-1,format=yuv420p[wm];'
-        '[final][wm]overlay=(W-w)/2:30" '
-        '-c:v libx264 -r 30 -pix_fmt yuv420p output.mp4'
-    )
-
-    subprocess.run(cmd_video, shell=True, cwd=book_folder, check=True)
-    
-    # Return relative path
-    return os.path.join(zotero_key, 'output.mp4')
+     # Write the 5-word sets to a text file in the book folder
+    words_txt_path = os.path.join(book_folder, "word_sets.txt")
+    with open(words_txt_path, "w", encoding="utf-8") as f:
+        for word_set in word_sets:
+            f.write(json.dumps(word_set, ensure_ascii=False) + ",\n")
+  
