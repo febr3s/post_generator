@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 from config import OUTPUT_DIR
+from moviepy_generator import build_video
 
 def split_into_word_sets(excerpt: str, words_per_set: int = 5) -> list[list[str]]:
     """Split an excerpt into consecutive sets of `words_per_set` words."""
@@ -41,9 +42,6 @@ def generate_video(excerpt: str, zotero_key: str) -> str:
     # Escape double quotes inside excerpt to avoid breaking the shell command
     # excerpt_escaped = excerpt.replace('"', '\\"')
 
-     # Write the 5-word sets to a text file in the book folder
-    words_txt_path = os.path.join(book_folder, "word_sets.txt")
-    with open(words_txt_path, "w", encoding="utf-8") as f:
-        for word_set in word_sets:
-            f.write(json.dumps(word_set, ensure_ascii=False) + ",\n")
-  
+    output_path = os.path.join(book_folder, "tiktok_text.mp4")
+    build_video(word_sets, output_path)
+    return os.path.relpath(output_path, OUTPUT_DIR)
