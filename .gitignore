@@ -1,3 +1,4 @@
 .env
 env
 video_output
+__pycache__
