@@ -79,7 +79,7 @@ def create_post(book: Book) -> Optional[Post]:
 
     # 3. Generate video
     try:
-        video_path = generate_video(book.extract_excerpt(), book.zotero_key)
+        video_path = generate_video(book)
     except Exception as e:
         print(f"Video generation failed for {book.zotero_key}: {e}")
         return None

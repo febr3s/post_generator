@@ -4,6 +4,23 @@ import os
 import subprocess
 from config import OUTPUT_DIR
 from moviepy_generator import build_video
+from video_params import resolve_video_params
+
+def generate_video(book: Book) -> str:
+    excerpt = book.extract_excerpt()
+    words = excerpt.split()
+    if len(words) > 25:
+        words = words[:25]
+        words[-1] = words[-1].rstrip(",") + "..."
+    word_sets = split_into_word_sets(" ".join(words), 5)
+
+    book_folder = os.path.join(OUTPUT_DIR, book.zotero_key)
+    os.makedirs(book_folder, exist_ok=True)
+    output_path = os.path.join(book_folder, "tiktok_text.mp4")
+
+    params = resolve_video_params(book)
+    build_video(word_sets, output_path, **params)
+    return os.path.relpath(output_path, OUTPUT_DIR)
 
 def split_into_word_sets(excerpt: str, words_per_set: int = 5) -> list[list[str]]:
     """Split an excerpt into consecutive sets of `words_per_set` words."""

@@ -119,22 +119,12 @@ if not os.path.exists(VIDEO_BG_PATH):
     raise FileNotFoundError(f"VIDEO_BG_PATH '{VIDEO_BG_PATH}' not found.")
 if not os.path.exists(SFX_PATH):
     raise FileNotFoundError(f"SFX_PATH '{SFX_PATH}' not found.")
-if CIUDADES and not os.path.exists(CIUDADES):          # ← add this
-    raise FileNotFoundError(f"CIUDADES '{CIUDADES}' not found.")  # ← and this
 if not os.path.exists(SFX_PATH):
     raise FileNotFoundError(f"SFX_PATH '{SFX_PATH}' not found.")
 if not os.path.exists(PAGE_SFX_PATH):                          # ← add
     raise FileNotFoundError(f"PAGE_SFX_PATH '{PAGE_SFX_PATH}' not found.")  # ←
 if not os.path.exists(LOGO_SFX_PATH):
     raise FileNotFoundError(f"LOGO_SFX_PATH '{LOGO_SFX_PATH}' not found.")  
-if not os.path.exists(MUSIC_PATH):
-    raise FileNotFoundError(f"MUSIC_PATH '{MUSIC_PATH}' not found.")
-
-# ---------- BG TINT ----------
-BG_TINT_ARR = np.array(BG_TINT_COLOR, dtype=np.float32) / 255.0
-
-def tint_bg(img):
-    return img * (1.0 - BG_TINT_ALPHA) + BG_TINT_ARR * BG_TINT_ALPHA
 
 # ---------- STATIC LAYERS ----------
 def load_cover(path, size):
@@ -185,13 +175,12 @@ def generate_placeholder_org(path="org.png", size=(120, 120)):
     print(f"Generated placeholder org -> {path} ({size[0]}x{size[1]})")
 
 if BG_PATH and os.path.exists(BG_PATH):
-    BG_FRAME = load_cover(BG_PATH, VIDEO_SIZE)
+    BG_RAW = load_cover(BG_PATH, VIDEO_SIZE)
 else:
-    BG_FRAME = np.broadcast_to(
+    BG_RAW = np.broadcast_to(
         np.array(BG_COLOR, dtype=np.float32) / 255.0,
         (VIDEO_SIZE[1], VIDEO_SIZE[0], 3),
     ).copy()
-BG_FRAME = tint_bg(BG_FRAME)
 
 if TEXTURE_PATH and os.path.exists(TEXTURE_PATH):
     TEX_FRAME = load_cover(TEXTURE_PATH, VIDEO_SIZE)

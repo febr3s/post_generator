@@ -17,6 +17,8 @@ class Book:
     blurb: bool                   # TRUE/FALSE in CSV
     edition: Optional[int]        # may be empty
     library: Optional[str]
+    place: Optional[str] = None
+    file_attachments: Optional[str] = None
 
     @classmethod
 
@@ -46,7 +48,9 @@ class Book:
             publisher=row.get('Publisher', ''),
             blurb=to_bool(row.get('Blurb', '')),
             edition=to_int(row.get('Edition', '')),
-            library=row.get('Library', '')
+            library=row.get('Library', ''),
+            place=row.get('Place', '').strip() or None,
+            file_attachments=row.get('File Attachments', '').strip() or None,
         )
         
     
