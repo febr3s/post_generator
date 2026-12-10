@@ -188,12 +188,6 @@ else:
     generate_paper_texture()
     TEX_FRAME = load_cover("texture.png", VIDEO_SIZE)
 
-if OVERLAY_PATH and os.path.exists(OVERLAY_PATH):
-    OVERLAY_SRC = load_rgba(OVERLAY_PATH)
-else:
-    generate_placeholder_overlay(OVERLAY_PATH)
-    OVERLAY_SRC = load_rgba(OVERLAY_PATH)
-
 if LOGO_PATH and os.path.exists(LOGO_PATH):
     LOGO_SRC = load_rgba(LOGO_PATH)
 else:
@@ -205,34 +199,6 @@ if ORG_PATH and os.path.exists(ORG_PATH):
 else:
     generate_placeholder_org(ORG_PATH)
     ORG_SRC = load_rgba(ORG_PATH)
-
-SRC_W, SRC_H = OVERLAY_SRC.size
-
-if OVERLAY_END_W is None:
-    OVERLAY_END_W = VIDEO_SIZE[0]
-
-ROT_RW, ROT_RH = OVERLAY_SRC.rotate(
-    -OVERLAY_ROTATE, resample=Image.BICUBIC, expand=True).size
-W0 = max(1, int(round(ROT_RW * OVERLAY_SCALE)))
-H0 = max(1, int(round(ROT_RH * OVERLAY_SCALE)))
-
-W_START  = ROT_RW * OVERLAY_SCALE
-FINAL_W  = max(1, int(round(OVERLAY_END_W)))
-W_END    = float(FINAL_W)
-CX0      = OVERLAY_POS[0] + W0 / 2.0
-CY0      = OVERLAY_POS[1] + H0 / 2.0
-FRAME_CX = VIDEO_SIZE[0] / 2.0
-FRAME_CY = VIDEO_SIZE[1] / 2.0
-
-FINAL_H   = max(1, int(round(FINAL_W * SRC_H / SRC_W)))
-FINAL_X   = int(round((VIDEO_SIZE[0] - FINAL_W) / 2.0))
-FINAL_Y   = int(round((VIDEO_SIZE[1] - FINAL_H) / 2.0))
-FINAL_ARR = np.asarray(
-    OVERLAY_SRC.resize((FINAL_W, FINAL_H), Image.LANCZOS),
-    dtype=np.float32) / 255.0
-
-CONTENT_EXIT_X = -FINAL_W
-CONTENT_EXIT_Y = -FINAL_H
 
 LOGO_W = max(1, int(round(LOGO_SRC.width  * LOGO_SCALE)))
 LOGO_H = max(1, int(round(LOGO_SRC.height * LOGO_SCALE)))
@@ -272,8 +238,60 @@ if VIDEO_BG.duration <= OVERLAY_IN_AT:
           f"OVERLAY_IN_AT ({OVERLAY_IN_AT}s). Cannot freeze at that moment.")
 
 # ---------- FONT ----------
-def build_video(SETS, OUTPUT="tiktok_text.mp4"):
-    N = len(SETS[0])
+def build_video(
+    SETS,
+    OUTPUT="tiktok_text.mp4",
+    CIUDADES=CIUDADES,
+    MUSIC_PATH=MUSIC_PATH,
+    OVERLAY_PATH=OVERLAY_PATH,
+    PUBLISHER_TEXT=PUBLISHER_TEXT,
+    MIDDLE_TEXT=MIDDLE_TEXT,
+    BG_TINT_COLOR=BG_TINT_COLOR,
+):
+    if CIUDADES and not os.path.exists(CIUDADES):
+        raise FileNotFoundError(f"CIUDADES '{CIUDADES}' not found.")
+    if not os.path.exists(MUSIC_PATH):
+        raise FileNotFoundError(f"MUSIC_PATH '{MUSIC_PATH}' not found.")
+
+    bg_tint_arr = np.array(BG_TINT_COLOR, dtype=np.float32) / 255.0
+
+    def tint_bg(img):
+        return img * (1.0 - BG_TINT_ALPHA) + bg_tint_arr * BG_TINT_ALPHA
+
+    BG_FRAME = tint_bg(BG_RAW)
+
+    if OVERLAY_PATH and os.path.exists(OVERLAY_PATH):
+        OVERLAY_SRC = load_rgba(OVERLAY_PATH)
+    else:
+        fallback_overlay = OVERLAY_PATH or "content.png"
+        generate_placeholder_overlay(fallback_overlay)
+        OVERLAY_SRC = load_rgba(fallback_overlay)
+
+    SRC_W, SRC_H = OVERLAY_SRC.size
+    overlay_end_w = VIDEO_SIZE[0] if OVERLAY_END_W is None else OVERLAY_END_W
+
+    ROT_RW, ROT_RH = OVERLAY_SRC.rotate(
+        -OVERLAY_ROTATE, resample=Image.BICUBIC, expand=True).size
+    W0 = max(1, int(round(ROT_RW * OVERLAY_SCALE)))
+    H0 = max(1, int(round(ROT_RH * OVERLAY_SCALE)))
+
+    W_START  = ROT_RW * OVERLAY_SCALE
+    FINAL_W  = max(1, int(round(overlay_end_w)))
+    W_END    = float(FINAL_W)
+    CX0      = OVERLAY_POS[0] + W0 / 2.0
+    CY0      = OVERLAY_POS[1] + H0 / 2.0
+    FRAME_CX = VIDEO_SIZE[0] / 2.0
+    FRAME_CY = VIDEO_SIZE[1] / 2.0
+
+    FINAL_H   = max(1, int(round(FINAL_W * SRC_H / SRC_W)))
+    FINAL_X   = int(round((VIDEO_SIZE[0] - FINAL_W) / 2.0))
+    FINAL_Y   = int(round((VIDEO_SIZE[1] - FINAL_H) / 2.0))
+    FINAL_ARR = np.asarray(
+        OVERLAY_SRC.resize((FINAL_W, FINAL_H), Image.LANCZOS),
+        dtype=np.float32) / 255.0
+
+    CONTENT_EXIT_X = -FINAL_W
+    CONTENT_EXIT_Y = -FINAL_H
     N        = len(SETS[0])
     USABLE_W = VIDEO_SIZE[0] - 2 * MARGIN_X
     USABLE_H = VIDEO_SIZE[1] - 2 * MARGIN_Y
